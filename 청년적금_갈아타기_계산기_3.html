@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>청년도약계좌 → 청년미래적금 갈아타기 계산기</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  :root{
+    --ink:#16243B; --ink-2:#243653; --ink-muted:#6B7384;
+    --paper:#FCFBF8; --bg:#EEEDE6; --line:#DCDAD1;
+    --doyak:#5B6E8C; --doyak-soft:#E4E8EF;
+    --mirae:#157A6B; --mirae-soft:#DBEEE9;
+    --gold:#BC8526; --gold-soft:#F1E6CC;
+    --good:#157A6B; --bad:#B14B43; --warn:#9A6A1A;
+    --r:16px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;
+    line-height:1.55; font-variant-numeric:tabular-nums;}
+  .wrap{max-width:1000px; margin:0 auto; padding:0 18px 80px;}
+
+  header{padding:42px 0 8px;}
+  .eyebrow{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700;
+    letter-spacing:.04em; color:var(--gold); background:var(--gold-soft); padding:5px 12px; border-radius:999px;}
+  .eyebrow .dot{width:6px; height:6px; border-radius:50%; background:var(--gold);}
+  h1{font-size:clamp(26px,5.4vw,40px); line-height:1.12; font-weight:800; letter-spacing:-0.02em; margin:16px 0 10px;}
+  h1 .arrow{color:var(--mirae);}
+  .lede{font-size:15.5px; color:var(--ink-muted); max-width:64ch; margin:0;}
+
+  .spec{margin:26px 0 8px; background:var(--paper); border:1px solid var(--line); border-radius:var(--r); overflow:hidden;}
+  .spec-head{display:grid; grid-template-columns:1.1fr 1fr 1fr; background:var(--ink); color:#fff;}
+  .spec-head > div{padding:13px 16px; font-weight:700; font-size:13.5px;}
+  .spec-head .p1{color:#C9D2E0;}
+  .spec-head .p2{border-left:1px solid #2c3e5a;}
+  .spec-head .tag{font-size:11px; font-weight:600; opacity:.7; display:block; margin-top:2px;}
+  .spec-row{display:grid; grid-template-columns:1.1fr 1fr 1fr; border-top:1px solid var(--line); font-size:14px;}
+  .spec-row > div{padding:11px 16px;}
+  .spec-row .lab{color:var(--ink-muted); font-weight:600; font-size:13px;}
+  .spec-row .v2{border-left:1px solid var(--line);}
+  .spec-row b{font-weight:700;}
+  .chip-d{color:var(--doyak);} .chip-m{color:var(--mirae);}
+  .mini{font-size:11.5px;color:var(--ink-muted);}
+
+  .panel{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:22px; margin-top:18px;}
+  .panel > h2{font-size:13px; letter-spacing:.05em; color:var(--ink-muted); margin:0 0 4px; font-weight:800; text-transform:uppercase;
+    display:flex; align-items:center; gap:9px;}
+  .panel > h2 .tab{font-size:11px; font-weight:700; color:#fff; padding:3px 9px; border-radius:6px;}
+  .tab.d{background:var(--doyak);} .tab.m{background:var(--mirae);}
+  .panel .sub{font-size:12.5px; color:var(--ink-muted); margin:0 0 18px;}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:18px 22px;}
+  .field label{display:block; font-size:13.5px; font-weight:700; margin-bottom:7px;}
+  .field .hint{font-size:11.5px; color:var(--ink-muted); font-weight:500;}
+  select, input[type=number]{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px;
+    background:#fff; font:inherit; font-size:15px; color:var(--ink); font-variant-numeric:tabular-nums;}
+  select:focus, input:focus{outline:2px solid var(--mirae); outline-offset:1px; border-color:var(--mirae);}
+  .num-wrap{position:relative;}
+  .num-wrap .unit{position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--ink-muted); font-size:13px; pointer-events:none;}
+  .num-wrap input{padding-right:42px;}
+
+  .seg{display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff;}
+  .seg button{flex:1; padding:11px 8px; border:0; background:transparent; font:inherit; font-size:13.5px; font-weight:600; color:var(--ink-muted); cursor:pointer; transition:.15s;}
+  .seg button.on{background:var(--ink); color:#fff;}
+  .seg.mirae button.on{background:var(--mirae);}
+  .seg button:disabled{opacity:.35; cursor:not-allowed;}
+
+  /* per-year income */
+  .years{display:grid; grid-template-columns:repeat(5,1fr); gap:8px;}
+  .years .yr{display:flex; flex-direction:column; gap:5px;}
+  .years .yr span{font-size:11px; font-weight:700; color:var(--ink-muted); text-align:center;}
+  .years select{padding:9px 6px; font-size:12.5px; text-align:center;}
+  .yhelp{display:flex; gap:10px; align-items:center; margin-top:9px;}
+  .yhelp button{font:inherit; font-size:12px; font-weight:600; color:var(--mirae); background:none; border:0; cursor:pointer; padding:0; text-decoration:underline;}
+
+  /* uplift chips */
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{border:1px solid var(--line); border-radius:999px; padding:8px 13px; font-size:13px; font-weight:600; cursor:pointer;
+    background:#fff; color:var(--ink-2); display:inline-flex; gap:7px; align-items:center; user-select:none; transition:.13s;}
+  .chip .pp{font-weight:800; opacity:.85;}
+  .chips.doyak .chip.on{background:var(--doyak); color:#fff; border-color:var(--doyak);}
+  .chips.mirae .chip.on{background:var(--mirae); color:#fff; border-color:var(--mirae);}
+  .chip.dis{opacity:.38; cursor:not-allowed; text-decoration:line-through;}
+  .uread{margin-top:13px; font-size:13px; font-weight:600; color:var(--ink-2);}
+  .uread b{font-weight:800;}
+  .uread .cap{color:var(--warn); font-size:11.5px; font-weight:600; margin-left:6px;}
+  .splus{display:flex; align-items:center; gap:10px; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line);}
+  .splus label{font-size:13px; font-weight:700;}
+  .splus select{width:auto; padding:7px 28px 7px 10px; font-size:13px;}
+  .splus .hint{font-size:11.5px;color:var(--ink-muted);}
+
+  /* verdict */
+  .verdict{margin-top:26px; border-radius:var(--r); padding:26px; background:var(--ink); color:#fff; position:relative; overflow:hidden;}
+  .verdict .badge{display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:13px; padding:6px 13px; border-radius:999px;}
+  .badge.good{background:var(--mirae-soft); color:#0c4a40;}
+  .badge.bad{background:#F3D9D6; color:#7a2e27;}
+  .badge.even{background:#E7E2D3; color:#5a4d2c;}
+  .verdict .big{font-size:clamp(23px,4.7vw,33px); font-weight:800; letter-spacing:-0.02em; margin:14px 0 6px; line-height:1.16;}
+  .verdict .big em{font-style:normal; color:#FFD27A;}
+  .verdict .big em.neg{color:#FFB4AC;}
+  .verdict .sub{font-size:14.5px; color:#C5CEDD; max-width:64ch; margin:0;}
+  .insight{margin-top:14px; padding:11px 14px; background:rgba(255,255,255,.08); border-radius:10px; font-size:13px; color:#E7ECF3; display:none;}
+  .insight.show{display:block;}
+  .insight b{color:#FFD27A;}
+
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px;}
+  .card{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:20px; position:relative;}
+  .card.win{box-shadow:0 0 0 2px var(--mirae);}
+  .card .top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;}
+  .card .pname{font-weight:800; font-size:16px;}
+  .card.doyak .pname{color:var(--doyak);} .card.mirae .pname{color:var(--mirae);}
+  .winflag{font-size:11px; font-weight:700; color:#fff; background:var(--mirae); padding:3px 9px; border-radius:999px;}
+  .card .route{font-size:12px; color:var(--ink-muted); font-weight:600; margin-bottom:14px;}
+  .total{font-size:26px; font-weight:800; letter-spacing:-0.02em; margin:2px 0 2px;}
+  .total small{font-size:14px; font-weight:600; color:var(--ink-muted);}
+  .recv{font-size:12px; color:var(--ink-muted); margin-bottom:16px;}
+  .bar{display:flex; height:30px; border-radius:7px; overflow:hidden; background:#eee; margin-bottom:12px;}
+  .bar span{display:block; height:100%;}
+  .bar .s-p{background:#C4C8CF;}
+  .bar .s-g{background:var(--gold);}
+  .doyak .s-i{background:var(--doyak);} .mirae .s-i{background:var(--mirae);}
+  .legend{display:flex; flex-direction:column; gap:9px;}
+  .lrow{display:flex; align-items:center; justify-content:space-between; font-size:13.5px;}
+  .lrow .l{display:flex; align-items:center; gap:8px; color:var(--ink-2);}
+  .sw{width:11px; height:11px; border-radius:3px; flex:none;}
+  .sw.p{background:#C4C8CF;} .sw.g{background:var(--gold);}
+  .doyak .sw.i{background:var(--doyak);} .mirae .sw.i{background:var(--mirae);}
+  .lrow .r{font-weight:700;}
+  .lrow.benefit{border-top:1px dashed var(--line); padding-top:9px; margin-top:3px;}
+  .lrow.benefit .l{font-weight:700; color:var(--ink);}
+  .lrow.benefit .r{color:var(--gold);}
+  .ratebadge{font-size:11px; color:var(--ink-muted); margin-top:12px;}
+
+  .metrics{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px;}
+  .metric{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:16px 18px;}
+  .metric .mlab{font-size:12px; color:var(--ink-muted); font-weight:600;}
+  .metric .mrow{display:flex; justify-content:space-between; margin-top:9px; font-size:14px;}
+  .metric .mrow .nm{color:var(--ink-2); font-weight:600;}
+  .metric .mrow .nm.d{color:var(--doyak);} .metric .mrow .nm.m{color:var(--mirae);}
+  .metric .mrow b{font-weight:800;}
+
+  .notes{margin-top:26px; font-size:13px; color:var(--ink-muted); line-height:1.7;}
+  .notes h3{font-size:13px; color:var(--ink); font-weight:700; margin:0 0 8px; letter-spacing:.02em;}
+  .notes ul{margin:0; padding-left:18px;} .notes li{margin-bottom:5px;}
+  .notes b{color:var(--ink-2);}
+  .disc{margin-top:18px; padding:14px 16px; background:#fff; border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:8px; font-size:12.5px; color:var(--ink-muted);}
+
+  @media(max-width:760px){
+    .grid{grid-template-columns:1fr;}
+    .cols{grid-template-columns:1fr;}
+    .metrics{grid-template-columns:1fr;}
+    .years{grid-template-columns:repeat(5,1fr); gap:5px;}
+    .years select{padding:8px 2px; font-size:11px;}
+    .spec-head, .spec-row{grid-template-columns:1fr 1fr;}
+    .spec-head .p0, .spec-row .lab{grid-column:1 / -1; background:#f4f3ee;}
+    .spec-head .p0{background:var(--ink-2);}
+  }
+  .full{grid-column:1 / -1;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="eyebrow"><span class="dot"></span>2026 연계가입 특례 · 6/22 ~ 8/7</span>
+    <h1>청년도약계좌 <span class="arrow">→</span> 청년미래적금<br>갈아타기 계산기</h1>
+    <p class="lede">도약계좌 정부기여금은 <b>매년 소득 재심사로 구간이 바뀝니다</b>. 연도별 소득과 우대금리 항목을 직접 넣어, 끝까지 유지할 때와 갈아탈 때의 <b>정부기여금 + 이자</b>를 비교합니다.</p>
+  </header>
+
+  <section class="spec" aria-label="상품 제원 비교">
+    <div class="spec-head">
+      <div class="p0 p1">상품 제원</div>
+      <div class="p1">청년도약계좌<span class="tag">기존 · 이전 정부</span></div>
+      <div class="p2">청년미래적금<span class="tag">신규 · 이번 정부</span></div>
+    </div>
+    <div class="spec-row"><div class="lab">만기</div><div><b>5년</b> (60개월)</div><div class="v2"><b class="chip-m">3년</b> (36개월)</div></div>
+    <div class="spec-row"><div class="lab">월 납입한도</div><div><b>70만원</b></div><div class="v2"><b class="chip-m">50만원</b></div></div>
+    <div class="spec-row"><div class="lab">기본금리</div><div><b>4.5%</b> <span class="mini">(3년 후 변동)</span></div><div class="v2"><b class="chip-m">5.0%</b> (3년 고정)</div></div>
+    <div class="spec-row"><div class="lab">최대 우대금리</div><div>+1.5%p</div><div class="v2"><b class="chip-m">+3.0%p</b></div></div>
+    <div class="spec-row"><div class="lab">정부기여금</div><div>소득구간 차등 · <b>매년 재심사</b><br><span class="mini">소득 오르면 구간 ↓, 6천만 초과 시 0원</span></div><div class="v2">납입액의 <b class="chip-m">6%</b> · 우대형 <b>12%</b><br><span class="mini">가입시점 1회 확정 (이후 고정)</span></div></div>
+  </section>
+
+  <!-- 도약 입력 -->
+  <section class="panel" aria-label="기존 청년도약계좌 입력">
+    <h2><span class="tab d">기존</span> 청년도약계좌</h2>
+    <p class="sub">이미 보유 중인 계좌 정보를 넣어주세요.</p>
+    <div class="grid">
+      <div class="field">
+        <label>가입 경과 <span class="hint">현재까지 납입한 개월 수</span></label>
+        <div class="num-wrap"><input type="number" id="held" min="0" max="60" value="10"><span class="unit">개월</span></div>
+      </div>
+      <div class="field">
+        <label>월 납입액 <span class="hint">최대 70만원</span></label>
+        <div class="num-wrap"><input type="number" id="payD" min="0" max="70" value="70"><span class="unit">만원</span></div>
+      </div>
+      <div class="field full">
+        <label>연도별 개인소득 구간 <span class="hint">매년 가입월 기준 재심사 — 소득이 오르면 기여금 구간이 바뀝니다</span></label>
+        <div class="years" id="years"></div>
+        <div class="yhelp"><button id="fillAll" type="button">1년차 값으로 전체 채우기</button></div>
+      </div>
+      <div class="field full">
+        <label>도약계좌 우대금리 <span class="hint">충족하는 항목을 켜세요 (급여이체·지로·카드·최초고객·마케팅 = 주거래, 합산 최대 +1.0%p)</span></label>
+        <div class="chips doyak" id="chipsD"></div>
+        <div class="splus">
+          <label for="doyakSP">소득+ 우대</label>
+          <select id="doyakSP">
+            <option value="0">해당 없음</option>
+            <option value="1">1회 (+0.1%p)</option>
+            <option value="2">2회 (+0.2%p)</option>
+            <option value="3">3회 (+0.3%p)</option>
+            <option value="4">4회 (+0.4%p)</option>
+            <option value="5">5회 (+0.5%p)</option>
+          </select>
+          <span class="hint">심사 5회 중 저소득(총급여 2,400만↓) 충족 횟수</span>
+        </div>
+        <div class="uread" id="ureadD"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 미래 입력 -->
+  <section class="panel" aria-label="갈아탈 청년미래적금 입력">
+    <h2><span class="tab m">갈아타기</span> 청년미래적금</h2>
+    <p class="sub">갈아탈 경우 새로 가입하는 적금 조건입니다. 정부기여금 비율은 <b>가입시점 소득·유형으로 확정</b>됩니다.</p>
+    <div class="grid">
+      <div class="field">
+        <label>월 납입액 <span class="hint">최대 50만원</span></label>
+        <div class="num-wrap"><input type="number" id="payM" min="0" max="50" value="50"><span class="unit">만원</span></div>
+      </div>
+      <div class="field">
+        <label>갈아탈 시점 총급여</label>
+        <select id="incM">
+          <option value="lo">3,600만원 이하</option>
+          <option value="mid" selected>3,600만 ~ 6,000만원</option>
+          <option value="hi">6,000만 ~ 7,500만원</option>
+        </select>
+        <div class="hint" style="margin-top:6px;">6천만 초과 일반형은 정부기여금 미지급(비과세만)</div>
+      </div>
+      <div class="field">
+        <label>가입유형 (정부기여금 비율)</label>
+        <div class="seg mirae" id="segType">
+          <button data-v="general" class="on">일반형 6%</button>
+          <button data-v="prime">중소기업 우대형 12%</button>
+        </div>
+        <div class="hint" id="typeHint" style="margin-top:7px;">일반 직장인·소상공인 등</div>
+      </div>
+      <div class="field">
+        <label>정부기여금 적용 비율</label>
+        <div style="padding:11px 12px;border:1px dashed var(--line);border-radius:10px;background:#fff;font-weight:800;font-size:16px;" id="govRateBox" class="chip-m">6%</div>
+        <div class="hint" id="govRateNote" style="margin-top:6px;"></div>
+      </div>
+      <div class="field full">
+        <label>미래적금 우대금리 <span class="hint">충족 항목을 켜세요 · 전체 합산 최대 +3.0%p</span></label>
+        <div class="chips mirae" id="chipsM"></div>
+        <div class="uread" id="ureadM"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- verdict -->
+  <section class="verdict" id="verdict" aria-live="polite">
+    <span class="badge good" id="vBadge">계산 중…</span>
+    <div class="big" id="vBig">—</div>
+    <p class="sub" id="vSub"></p>
+    <div class="insight" id="vInsight"></div>
+  </section>
+
+  <div class="cols">
+    <div class="card doyak" id="cardStay">
+      <div class="top"><span class="pname">그대로 유지</span><span class="winflag" id="flagStay" style="display:none">더 유리</span></div>
+      <div class="route">청년도약계좌 5년 완주</div>
+      <div class="total"><span id="stayTotal">—</span><small> 만원</small></div>
+      <div class="recv">만기 수령액</div>
+      <div class="bar" id="stayBar"><span class="s-p"></span><span class="s-g"></span><span class="s-i"></span></div>
+      <div class="legend">
+        <div class="lrow"><span class="l"><span class="sw p"></span>내 납입원금</span><span class="r" id="stayP">—</span></div>
+        <div class="lrow"><span class="l"><span class="sw g"></span>정부기여금</span><span class="r" id="stayG">—</span></div>
+        <div class="lrow"><span class="l"><span class="sw i"></span>이자</span><span class="r" id="stayI">—</span></div>
+        <div class="lrow benefit"><span class="l">순혜택 (지원+이자)</span><span class="r" id="stayB">—</span></div>
+      </div>
+      <div class="ratebadge" id="stayRate"></div>
+    </div>
+
+    <div class="card mirae" id="cardSwitch">
+      <div class="top"><span class="pname">갈아타기</span><span class="winflag" id="flagSwitch" style="display:none">더 유리</span></div>
+      <div class="route">도약 특별중도해지 + 미래적금 3년</div>
+      <div class="total"><span id="swTotal">—</span><small> 만원</small></div>
+      <div class="recv">도약 회수분 + 미래 만기</div>
+      <div class="bar" id="swBar"><span class="s-p"></span><span class="s-g"></span><span class="s-i"></span></div>
+      <div class="legend">
+        <div class="lrow"><span class="l"><span class="sw p"></span>내 납입원금</span><span class="r" id="swP">—</span></div>
+        <div class="lrow"><span class="l"><span class="sw g"></span>정부기여금</span><span class="r" id="swG">—</span></div>
+        <div class="lrow"><span class="l"><span class="sw i"></span>이자</span><span class="r" id="swI">—</span></div>
+        <div class="lrow benefit"><span class="l">순혜택 (지원+이자)</span><span class="r" id="swB">—</span></div>
+      </div>
+      <div class="ratebadge" id="swRate"></div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="mlab">혜택률 — 낸 돈 대비 정부지원+이자</div>
+      <div class="mrow"><span class="nm d">유지</span><b id="mRateStay">—</b></div>
+      <div class="mrow"><span class="nm m">갈아타기</span><b id="mRateSwitch">—</b></div>
+    </div>
+    <div class="metric">
+      <div class="mlab">자금이 묶이는 기간 (지금부터 만기까지)</div>
+      <div class="mrow"><span class="nm d">유지</span><b id="mLockStay">—</b></div>
+      <div class="mrow"><span class="nm m">갈아타기</span><b id="mLockSwitch">—</b></div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h3>이 계산에 깔린 전제</h3>
+    <ul>
+      <li><b>도약 정부기여금은 연 단위로 계산</b>합니다. 5년을 12개월씩 5개 심사구간으로 나눠, 각 연도 소득구간의 기여금(Ⅰ·Ⅱ)을 합산합니다. 어느 해 소득이 6천만원을 넘으면 그 해 기여금은 0원입니다.</li>
+      <li><b>갈아타기 시 도약은 손해가 아닙니다.</b> 연계가입 특별중도해지는 기본금리·비과세 유지 + <b>정부기여금 100% 지급</b>이라, 지금까지(경과 개월) 쌓인 혜택을 그대로 회수합니다.</li>
+      <li><b>이자</b>는 적금 표준식 <code>월납입 × 금리 × (n(n+1)/2) ÷ 12</code>로 추정(비과세 가정). 본인 납입금은 <b>기본+우대금리</b>, 정부기여금은 설명서대로 <b>기본금리만</b> 적용합니다.</li>
+      <li><b>우대금리</b> — 도약: 주거래 5개 항목 합산은 최대 +1.0%p, 소득+우대는 최대 +0.5%p(전체 +1.5%p). 미래: 전체 합산 최대 +3.0%p. 켠 항목만 더해집니다.</li>
+      <li><b>미래 정부기여금</b>은 가입시점 소득·유형으로 확정됩니다. 일반형 6%(총급여 6천만↓), 우대형 12%(재직자 3,600만↓·신규취업자 6천만↓). 우대형도 만기까지 29개월 이상 근속 등을 못 채우면 6%로 떨어집니다.</li>
+    </ul>
+    <div class="disc">추정 계산기입니다 — 실제 금리·우대조건 충족·정부기여금·소득 재심사 결과는 서민금융진흥원 심사와 약관에 따라 달라지며, 세법 개정 시 결과가 바뀔 수 있습니다. 투자·가입 권유가 아니므로 가입 전 IBK기업은행(1566-2566) 또는 영업점에서 확인하세요.</div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:0});
+  const fmtMan=won=>{const v=won/10000;
+    return (Math.abs(v)>=100? v.toLocaleString('ko-KR',{maximumFractionDigits:0})
+                            : v.toLocaleString('ko-KR',{maximumFractionDigits:1}))+'만원';};
+
+  // 적금 이자(월 일정액): m, n개월, 연이율 r
+  const jeok=(m,n,r)=> n>0? m*r*(n*(n+1)/2)/12 : 0;
+  // 월별 가변 입금의 이자: 입금월 m(0~) 은 (N-m)개월 예치
+  const varyInterest=(arr,N,r)=>{let s=0;for(let m=0;m<N;m++)s+=arr[m]*r*(N-m)/12;return s;};
+
+  // 도약 월 정부기여금
+  const bD={A:{base:400000,r1:0.060,r2:0.03},B:{base:500000,r1:0.046,r2:0.03},
+            C:{base:600000,r1:0.037,r2:0.03},D:{base:700000,r1:0.030,r2:0.03},E:{none:true}};
+  function doyakGovMonthly(pay,k){const b=bD[k];if(b.none)return 0;
+    return Math.min(pay,b.base)*b.r1+Math.max(pay-b.base,0)*b.r2;}
+  function doyakSchedule(pay,years){const a=[];for(let m=0;m<60;m++){const y=Math.min(4,Math.floor(m/12));a.push(doyakGovMonthly(pay,years[y]));}return a;}
+
+  // ---- 연도별 소득 셀렉트 생성 ----
+  const incOpts=[['A','~2,400'],['B','2,400~3,600'],['C','3,600~4,800'],['D','4,800~6,000'],['E','6,000 초과']];
+  const yearsWrap=$('years'); const yearSelects=[];
+  for(let y=0;y<5;y++){
+    const div=document.createElement('div'); div.className='yr';
+    const sp=document.createElement('span'); sp.textContent=(y+1)+'년차';
+    const sel=document.createElement('select');
+    incOpts.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o);});
+    sel.value = y===0?'D':'E';   // 예시 기본값: 1년차 D, 이후 탈락(E)
+    sel.addEventListener('change',calc);
+    div.appendChild(sp); div.appendChild(sel); yearsWrap.appendChild(div); yearSelects.push(sel);
+  }
+  $('fillAll').addEventListener('click',()=>{const v=yearSelects[0].value;yearSelects.forEach(s=>s.value=v);calc();});
+
+  // ---- 우대 칩 생성 ----
+  const DOYAK_J=[['salary','급여이체',0.5],['giro','지로·공과금',0.2],['card','카드이용',0.2],['first','최초고객',0.3],['mkt','마케팅동의',0.1]];
+  const MIRAE=[['salary','급여이체',1.0],['card','카드이용',0.5],['cheong','주택청약저축',0.5],['sme','중소기업 재직',0.3,'prime'],['link','연계·최초고객',0.5,null,true],['income','소득우대',0.5,'lowinc'],['fin','청년재무상담',0.2]];
+
+  function makeChips(host,list){
+    list.forEach(it=>{
+      const [k,l,v,need,defOn]=it;
+      const c=document.createElement('button'); c.type='button'; c.className='chip'+(defOn?' on':'');
+      c.dataset.k=k; c.dataset.v=v; if(need)c.dataset.need=need;
+      c.innerHTML=l+' <span class="pp">+'+v.toFixed(1)+'</span>';
+      c.addEventListener('click',()=>{if(c.classList.contains('dis'))return;c.classList.toggle('on');calc();});
+      host.appendChild(c);
+    });
+  }
+  makeChips($('chipsD'),DOYAK_J);
+  makeChips($('chipsM'),MIRAE);
+
+  // ---- 미래 유형 토글 ----
+  let segType='general';
+  document.querySelectorAll('#segType button').forEach(btn=>btn.addEventListener('click',()=>{
+    if(btn.disabled)return;
+    document.querySelectorAll('#segType button').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on'); segType=btn.dataset.v;
+    $('typeHint').textContent= segType==='prime'?'중소기업 재직자·신규취업자 (조건 충족 시 12%)':'일반 직장인·소상공인 등';
+    calc();
+  }));
+
+  ['held','payD','payM','incM','doyakSP'].forEach(id=>$(id).addEventListener('input',calc));
+
+  function miraeGovRate(type,inc){
+    if(inc==='hi') return 0;            // 6천만 초과 → 미지급
+    if(type==='prime') return 0.12;
+    return 0.06;
+  }
+
+  function sumChips(host,cap,subcap){
+    // subcap: {keys:[...], cap:n} 주거래 묶음 상한 (도약)
+    let total=0, jugeo=0;
+    host.querySelectorAll('.chip.on').forEach(c=>{
+      const v=parseFloat(c.dataset.v);
+      if(subcap && subcap.keys.includes(c.dataset.k)) jugeo+=v; else total+=v;
+    });
+    if(subcap) total+=Math.min(jugeo,subcap.cap);
+    return Math.min(total,cap);
+  }
+
+  function calc(){
+    const held=Math.max(0,Math.min(60,parseFloat($('held').value)||0));
+    const payD=Math.max(0,Math.min(70,parseFloat($('payD').value)||0))*10000;
+    const payM=Math.max(0,Math.min(50,parseFloat($('payM').value)||0))*10000;
+    const years=yearSelects.map(s=>s.value);
+    const incM=$('incM').value;
+
+    // 미래 유형/우대 게이팅
+    const primeBtn=document.querySelector('#segType button[data-v="prime"]');
+    primeBtn.disabled = (incM==='hi');
+    if(incM==='hi' && segType==='prime'){segType='general';primeBtn.classList.remove('on');document.querySelector('#segType button[data-v="general"]').classList.add('on');}
+    $('chipsM').querySelectorAll('.chip').forEach(c=>{
+      const need=c.dataset.need;
+      let dis=false;
+      if(need==='prime' && segType!=='prime') dis=true;
+      if(need==='lowinc' && incM!=='lo') dis=true;
+      c.classList.toggle('dis',dis); if(dis)c.classList.remove('on');
+    });
+
+    // 우대금리
+    const upD=sumChips($('chipsD'),1.5,{keys:['salary','giro','card','first','mkt'],cap:1.0})+Math.min(parseFloat($('doyakSP').value)*0.1,0.5);
+    const upM=sumChips($('chipsM'),3.0,null);
+    const rateD=(4.5+upD)/100, baseD=0.045;
+    const rateM=(5.0+upM)/100, baseM=0.05;
+    $('ureadD').innerHTML='적용 우대 <b>+'+upD.toFixed(1)+'%p</b> → 최종금리 <b>'+(4.5+upD).toFixed(1)+'%</b>';
+    $('ureadM').innerHTML='적용 우대 <b>+'+upM.toFixed(1)+'%p</b> → 최종금리 <b>'+(5.0+upM).toFixed(1)+'%</b>'+(upM>=3?'<span class="cap">상한 3.0%p 적용</span>':'');
+
+    // 미래 정부기여금 비율
+    const govRateM=miraeGovRate(segType,incM);
+    $('govRateBox').textContent=(govRateM*100)+'%';
+    $('govRateNote').textContent= govRateM===0 ? '6천만 초과 일반형 — 기여금 미지급, 비과세만'
+                                 : (segType==='prime'?'중소기업 우대형 (만기 근속조건 충족 가정)':'일반형 6%');
+
+    // ===== 유지 =====
+    const sched=doyakSchedule(payD,years);
+    const stayP=payD*60;
+    const stayG=sched.reduce((a,b)=>a+b,0);
+    const stayI=jeok(payD,60,rateD)+varyInterest(sched,60,baseD);
+    const stayBen=stayG+stayI, stayTotal=stayP+stayBen;
+
+    // ===== 갈아타기 =====
+    const swDp=payD*held;
+    const swDg=sched.slice(0,held).reduce((a,b)=>a+b,0);
+    const swDi=jeok(payD,held,rateD)+varyInterest(sched,held,baseD);
+    const swMp=payM*36;
+    const swMg=swMp*govRateM;
+    const govMonM=payM*govRateM;
+    const swMi=jeok(payM,36,rateM)+jeok(govMonM,36,baseM);
+    const swP=swDp+swMp, swG=swDg+swMg, swI=swDi+swMi;
+    const swBen=swG+swI, swTotal=swP+swBen;
+
+    const scale=Math.max(stayTotal,swTotal,1);
+    paint('stay',stayTotal,stayP,stayG,stayI,stayBen,scale,(4.5+upD).toFixed(1)+'% 가정');
+    paint('sw',swTotal,swP,swG,swI,swBen,scale,'미래 '+(5.0+upM).toFixed(1)+'% · 도약 회수 '+held+'개월');
+
+    $('mRateStay').textContent=(stayP>0?(stayBen/stayP*100):0).toFixed(1)+'%';
+    $('mRateSwitch').textContent=(swP>0?(swBen/swP*100):0).toFixed(1)+'%';
+    const lock=60-held;
+    $('mLockStay').textContent=lock+'개월 (약 '+(lock/12).toFixed(1)+'년)';
+    $('mLockSwitch').textContent='36개월 (3.0년)';
+
+    const swWins=swBen>stayBen;
+    $('flagSwitch').style.display=swWins?'':'none';
+    $('flagStay').style.display=swWins?'none':'';
+    $('cardSwitch').classList.toggle('win',swWins);
+    $('cardStay').classList.toggle('win',!swWins);
+
+    // verdict
+    const diff=swBen-stayBen, abs=fmtMan(Math.abs(diff));
+    const badge=$('vBadge'),big=$('vBig'),sub=$('vSub'),ins=$('vInsight');
+    if(Math.abs(diff)<50000){
+      badge.className='badge even';badge.textContent='비슷해요';
+      big.innerHTML='두 길의 순혜택이 <em>거의 같아요</em>';
+      sub.textContent='정부지원+이자 차이가 5만원 미만입니다. 그렇다면 3년만 묶이고 한도 여유가 생기는 미래적금이 유연성 면에서 조금 낫습니다.';
+    }else if(diff>0){
+      badge.className='badge good';badge.textContent='갈아타기가 유리';
+      big.innerHTML='갈아타면 순혜택이 <em>+'+abs+'</em> 더 많아요';
+      sub.innerHTML='정부지원과 이자를 합쳐 미래적금 쪽이 큽니다. 도약 기존 혜택은 특별중도해지로 100% 챙기고, 자금도 '+lock+'개월 대신 36개월만 묶입니다.';
+    }else{
+      badge.className='badge bad';badge.textContent='유지가 유리';
+      big.innerHTML='지금 유지가 순혜택 <em class="neg">+'+abs+'</em> 더 많아요';
+      sub.innerHTML='이 조건에선 도약을 끝까지 들고 가는 쪽이 정부지원+이자가 큽니다.';
+    }
+    // 인사이트: 유지해도 기여금 0인 해가 있는지
+    const zeroYears=years.map((k,i)=>bD[k].none?i+1:null).filter(Boolean);
+    if(zeroYears.length){
+      ins.classList.add('show');
+      ins.innerHTML='참고 — 입력하신 소득이라면 도약계좌를 <b>유지해도 '+zeroYears.join('·')+'년차 정부기여금은 0원</b>입니다. 그 구간엔 도약을 지킬 ‘정부지원’ 이유가 사라지고, 금리(미래 5%+우대 vs 도약 4.5%+우대)와 납입한도만 남습니다.';
+    }else ins.classList.remove('show');
+  }
+
+  function paint(pre,total,p,g,i,ben,scale,rateLabel){
+    $(pre+'Total').textContent=fmt(Math.round(total/10000));
+    $(pre+'P').textContent=fmtMan(p);
+    $(pre+'G').textContent=fmtMan(g);
+    $(pre+'I').textContent=fmtMan(i);
+    $(pre+'B').textContent='+'+fmtMan(ben);
+    const b=$(pre+'Bar').children;
+    b[0].style.width=(p/scale*100)+'%';
+    b[1].style.width=(g/scale*100)+'%';
+    b[2].style.width=(i/scale*100)+'%';
+    $(pre+'Rate').textContent='적용금리 '+rateLabel;
+  }
+
+  calc();
+})();
+</script>
+</body>
+</html>
